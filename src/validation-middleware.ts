@@ -93,12 +93,14 @@ function turnToZodObject(zodRawShapeOrZodType: ZodRawShapeOrObjOrArray): ZodObje
 }
 
 export const validate: ValidationMiddleware = (options) => {
-  const optionsWithDefaults: Partial<typeof options> = {
-    statusCodes: {} as any,
-    errorHandler: defaultErrorHandler,
-    queryThrowsError: true,
-    bodyThrowsError: true,
+  // Defaults are applied with `??` after the spread, so an explicit `undefined` (e.g. `statusCodes: undefined`)
+  // falls back to the default instead of overriding it.
+  const optionsWithDefaults = {
     ...options,
+    statusCodes: options.statusCodes ?? ({} as StatusCodes),
+    errorHandler: options.errorHandler ?? defaultErrorHandler!,
+    queryThrowsError: options.queryThrowsError ?? true,
+    bodyThrowsError: options.bodyThrowsError ?? true,
   };
 
   const zodBodySchema: ZodObject<any> | undefined =
@@ -143,7 +145,7 @@ export const validate: ValidationMiddleware = (options) => {
           : {}),
       });
       if (!parseResult.success) {
-        optionsWithDefaults.errorHandler!(parseResult.error, req, res, next);
+        optionsWithDefaults.errorHandler(parseResult.error, req, res, next);
         return;
       }
 
@@ -163,7 +165,7 @@ export const validate: ValidationMiddleware = (options) => {
     query: zodQuerySchema,
     response: zodResponseSchema,
     statusCodes: Object.fromEntries(
-      Object.entries(optionsWithDefaults.statusCodes!).map(([statusCode, zodRawShape]) => [
+      Object.entries(optionsWithDefaults.statusCodes).map(([statusCode, zodRawShape]) => [
         statusCode,
         turnToZodObject(zodRawShape),
       ])

@@ -198,5 +198,42 @@ describe('validation middleware', () => {
       expect(customErrorHandler.mock.calls[0][3]).toBe(next);
       expect(res.status).not.toBeCalled();
     });
+
+    it('should fall back to the default errorHandler when errorHandler is explicitly undefined', () => {
+      req.body = {
+        invalid: 'invalid',
+      };
+      validate({
+        body: {
+          name: z.string(),
+        },
+        errorHandler: undefined,
+      })(req as Request, res as Response, next);
+      expect(res.status).toBeCalledWith(400);
+      expect(res.json).toBeCalledTimes(1);
+      expect(next).not.toBeCalled();
+    });
+  });
+
+  describe('statusCodes', () => {
+    it('should not throw when statusCodes is explicitly undefined', () => {
+      expect(() => validate({ statusCodes: undefined })).not.toThrow();
+      expect(validate({ statusCodes: undefined }).zodSchemas.statusCodes).toEqual({});
+    });
+  });
+
+  describe('explicit undefined options', () => {
+    it('should keep validating body and query when bodyThrowsError and queryThrowsError are undefined', () => {
+      req.body = { name: 3 };
+      req.query = {};
+      validate({
+        body: { name: z.string() },
+        query: { q: z.string() },
+        bodyThrowsError: undefined,
+        queryThrowsError: undefined,
+      })(req as Request, res as Response, next);
+      expect(res.status).toBeCalledWith(400);
+      expect(next).not.toBeCalled();
+    });
   });
 });
